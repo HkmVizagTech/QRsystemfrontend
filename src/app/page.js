@@ -11,6 +11,67 @@ import { useEffect, useRef } from 'react';
 
 export default function CampaignDashboard() {
   const [activeTab, setActiveTab] = useState('campaign');
+  const [isAuthenticated, setIsAuthenticated] = useState(false);
+  const [loginPasscode, setLoginPasscode] = useState('');
+
+  const handleLogin = (e) => {
+    e.preventDefault();
+    if(loginPasscode === '108') {
+      setIsAuthenticated(true);
+    } else {
+      alert("Invalid Temple Pin");
+    }
+  };
+
+  if (!isAuthenticated) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-[#FFFEFA] relative overflow-hidden">
+         {/* Divine Background decorations */}
+         <div className="absolute top-[-10%] right-[-5%] w-[40vw] h-[40vw] bg-gradient-to-br from-[#FF9933]/10 to-transparent rounded-full blur-3xl z-0"></div>
+         <div className="absolute bottom-[-10%] left-[-5%] w-[40vw] h-[40vw] bg-gradient-to-tr from-[#CC7A29]/10 to-transparent rounded-full blur-3xl z-0"></div>
+         
+         <motion.div 
+            initial={{ opacity: 0, scale: 0.95, y: 20 }}
+            animate={{ opacity: 1, scale: 1, y: 0 }}
+            transition={{ duration: 0.5, ease: "easeOut" }}
+            className="w-full max-w-md bg-white rounded-[2rem] shadow-2xl p-10 border border-orange-50 z-10"
+         >
+            <div className="flex justify-center mb-6">
+                <div className="w-16 h-16 rounded-full bg-gradient-to-br from-[#FF9933] to-[#CC7A29] flex items-center justify-center shadow-lg shadow-orange-500/20">
+                  <HeartHandshake className="text-white w-8 h-8" />
+                </div>
+            </div>
+            
+            <div className="text-center mb-10">
+              <h1 className="text-3xl font-outfit font-bold text-gray-800 mb-2">Prasadam System</h1>
+              <p className="text-gray-500 font-inter text-sm">Secure Command Gateway</p>
+            </div>
+
+            <form onSubmit={handleLogin} className="space-y-6">
+               <div>
+                 <label className="block text-xs font-bold text-gray-400 uppercase tracking-widest mb-2">Temple Passcode</label>
+                 <div className="relative">
+                    <input 
+                      type="password" 
+                      value={loginPasscode}
+                      onChange={(e) => setLoginPasscode(e.target.value)}
+                      placeholder="Enter 108 to test" 
+                      className="w-full pl-5 pr-12 py-4 rounded-xl border border-gray-200 focus:outline-none focus:ring-2 focus:ring-[#FF9933]/50 focus:border-[#FF9933] transition-all bg-gray-50/50" 
+                    />
+                 </div>
+               </div>
+               
+               <button 
+                  type="submit"
+                  className="w-full bg-gray-900 hover:bg-black text-white py-4 rounded-xl font-semibold shadow-lg shadow-gray-900/20 transition-all flex items-center justify-center gap-2 group"
+               >
+                  Authorize Access <ChevronRight className="w-4 h-4 opacity-50 group-hover:opacity-100 group-hover:translate-x-1 transition-all" />
+               </button>
+            </form>
+         </motion.div>
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen flex flex-col md:flex-row bg-[#FFFEFA]">
@@ -51,9 +112,9 @@ export default function CampaignDashboard() {
         </nav>
 
         <div className="mt-auto px-4">
-          <button className="w-full flex items-center gap-3 px-3 py-3 text-sm font-medium text-gray-500 hover:text-gray-800 transition-colors">
+          <button onClick={() => setIsAuthenticated(false)} className="w-full flex items-center gap-3 px-3 py-3 text-sm font-medium text-gray-500 hover:text-gray-800 transition-colors">
             <Settings className="w-5 h-5" />
-            Settings
+            Logout
           </button>
         </div>
       </aside>
