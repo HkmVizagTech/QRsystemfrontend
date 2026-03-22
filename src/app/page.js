@@ -176,6 +176,57 @@ function OverviewScreen() {
 }
 
 function CampaignBuilderScreen() {
+  const [uploadStatus, setUploadStatus] = useState(null); // 'uploading', 'success', 'error'
+  const [uploadMessage, setUploadMessage] = useState('');
+  const fileInputRef = useRef(null);
+
+  const handleFileUpload = async (event) => {
+      const file = event.target.files?.[0] || event.dataTransfer?.files?.[0];
+      if (!file) return;
+
+      setUploadStatus('uploading');
+      setUploadMessage('Processing CSV...');
+
+      const formData = new FormData();
+      formData.append('file', file);
+      // Pass a dummy eventId for now (optional)
+      formData.append('eventId', '65f1a23b4c9e8d7a123f1b2c'); 
+
+      try {
+          const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/ingestion/upload`, {
+              method: 'POST',
+              body: formData,
+          });
+          const result = await res.json();
+          
+          if (res.ok) {
+              setUploadStatus('success');
+              setUploadMessage(result.message);
+              alert(`Success! ${result.message}`);
+          } else {
+              setUploadStatus('error');
+              setUploadMessage(result.error || 'Upload failed');
+              alert(`Error: ${result.error}`);
+          }
+      } catch (err) {
+          setUploadStatus('error');
+          setUploadMessage('Network error. Is the backend running?');
+          console.error(err);
+      }
+      
+      // Reset input
+      if (fileInputRef.current) fileInputRef.current.value = '';
+  };
+
+  const handleDragOver = (e) => {
+      e.preventDefault();
+  };
+
+  const handleDrop = (e) => {
+      e.preventDefault();
+      handleFileUpload(e);
+  };
+
   return (
     <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
       {/* Configuration Column */}
@@ -222,17 +273,46 @@ function CampaignBuilderScreen() {
               <h3 className="text-xl font-outfit font-semibold text-gray-800 mb-1">Ingest Datasets</h3>
               <p className="text-sm text-gray-500 font-inter">Upload attendees via CSV for auto-processing.</p>
             </div>
-            <button className="flex items-center gap-2 px-4 py-2 bg-gray-50 text-gray-700 rounded-lg text-sm font-medium border border-gray-200 hover:bg-gray-100 transition">
-              <Upload className="w-4 h-4" /> Browse Files
+            <button 
+              onClick={() => fileInputRef.current?.click()}
+              className="flex items-center gap-2 px-4 py-2 bg-gray-50 text-gray-700 rounded-lg text-sm font-medium border border-gray-200 hover:bg-gray-100 transition"
+              disabled={uploadStatus === 'uploading'}
+            >
+              {uploadStatus === 'uploading' ? (
+                 <RotateCw className="w-4 h-4 animate-spin text-[#FF9933]" />
+              ) : (
+                 <Upload className="w-4 h-4" />
+              )}
+              {uploadStatus === 'uploading' ? 'Parsing...' : 'Browse Files'}
             </button>
+            <input 
+              type="file" 
+              accept=".csv" 
+              ref={fileInputRef} 
+              style={{ display: 'none' }} 
+              onChange={handleFileUpload} 
+            />
           </div>
           
-          <div className="border-2 border-dashed border-gray-200 bg-gray-50/50 rounded-xl p-8 flex flex-col items-center justify-center cursor-pointer hover:border-[#FF9933]/50 hover:bg-[#FFF3E8]/30 transition group">
+          <div 
+            onDragOver={handleDragOver}
+            onDrop={handleDrop}
+            className="border-2 border-dashed border-gray-200 bg-gray-50/50 rounded-xl p-8 flex flex-col items-center justify-center cursor-pointer hover:border-[#FF9933]/50 hover:bg-[#FFF3E8]/30 transition group"
+            onClick={() => fileInputRef.current?.click()}
+          >
              <div className="w-12 h-12 rounded-full bg-gray-100 flex items-center justify-center mb-3 group-hover:bg-[#FF9933]/10 transition">
-                <Upload className="w-6 h-6 text-gray-400 group-hover:text-[#FF9933] transition" />
+                {uploadStatus === 'uploading' ? (
+                   <RotateCw className="w-6 h-6 animate-spin text-[#FF9933]" />
+                ) : (
+                   <Upload className="w-6 h-6 text-gray-400 group-hover:text-[#FF9933] transition" />
+                )}
              </div>
-             <p className="font-medium text-gray-700">Drag & drop your CSV or Excel file</p>
-             <p className="text-xs text-gray-500 mt-1">Columns req: Name, Phone, Category</p>
+             <p className="font-medium text-gray-700">
+               {uploadStatus === 'uploading' ? "Uploading..." : "Drag & drop your CSV file"}
+             </p>
+             <p className={`text-xs mt-1 ${uploadStatus === 'success' ? 'text-green-500 font-bold' : uploadStatus === 'error' ? 'text-red-500 font-bold' : 'text-gray-500'}`}>
+                {uploadMessage || "Columns req: Name, Phone, Category"}
+             </p>
           </div>
         </motion.div>
       </div>
